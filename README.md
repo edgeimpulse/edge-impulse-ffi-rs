@@ -252,6 +252,7 @@ This project supports a wide range of advanced build flags for hardware accelera
 | `TVM_HOME=/path/to/tvm`       | Path to TVM installation (required for `USE_TVM=1`)                                           |
 | `QNN_SDK_ROOT=/path/to/qnn`   | Path to Qualcomm QNN SDK (required for `USE_QUALCOMM_QNN=1`)                                  |
 | `PYTHON_CROSS_PATH=...`       | Path prefix for cross-compiling Python bindings                                               |
+| `EI_ALLOW_MISSING_METADATA_CONSTANTS=1` | Warn instead of failing when `model_metadata.h` is missing constants (see [Model metadata extraction](#model-metadata-extraction)) |
 
 ### Example Advanced Builds
 
@@ -427,6 +428,17 @@ If `EI_PROJECT_ID` and `EI_API_KEY` environment variables are set:
 ### Model Processing
 - The `ffi_glue/` folder contains C/C++ wrappers and CMake logic to expose the Edge Impulse C++ API to Rust. These files are copied into `model/` at build time so you never lose your FFI logic when updating the model.
 - Model constants (input size, label count, etc.) are extracted from the model's generated headers and made available in Rust for ergonomic use.
+
+### Model metadata extraction
+`model-parameters/model_metadata.h` is parsed by `build_support/model_metadata.rs` into the constants that `src/model_metadata.rs` exposes (`EI_CLASSIFIER_RAW_SAMPLE_COUNT`, `EI_CLASSIFIER_LABEL_COUNT`, ...). The parser handles the macro shapes Studio emits: arbitrary whitespace, `//` and `/* */` comments, aliases of other macros and integer expressions such as `(EI_CLASSIFIER_RAW_SAMPLE_COUNT / EI_CLASSIFIER_SLICES_PER_MODEL_WINDOW)`.
+
+Macros that cannot be resolved (usually aliases of constants that live in `ei_constants.h`, e.g. `EI_CLASSIFIER_OBJECT_DETECTION_LAST_LAYER`) are reported as `cargo:warning` and left out. If a constant from `REQUIRED_CONSTANTS` - the set that [edge-impulse-runner-rs](https://github.com/edgeimpulse/edge-impulse-runner-rs) reads - cannot be resolved, the build script fails and names it, rather than deferring the failure to the dependent crate. Set `EI_ALLOW_MISSING_METADATA_CONSTANTS=1` to downgrade that to a warning.
+
+The parser lives in `build_support/`, which `build.rs` includes with `#[path]` (so crates depending on `edge-impulse-ffi-rs` are unaffected, and the sources end up in the package archive). Building this package needs a model, so its tests live in the `ei-build-support-tests` crate and run without one:
+
+```sh
+cargo test -p ei-build-support-tests
+```
 
 ### Build Automation
 The build script handles:

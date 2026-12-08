@@ -1,0 +1,18 @@
+# Test-only crate for the build script helpers in ../build_support.
+#
+# Those helpers cannot be tested from the edge-impulse-ffi-rs package itself: its build.rs
+# needs a model in model/, so building any of its targets (including test targets) requires a
+# full model + C++ build. This crate compiles the helper sources on their own instead:
+#
+#     cargo test -p ei-build-support-tests
+#
+# The sources stay in ../build_support rather than in this package because cargo omits nested
+# packages from the parent's archive (`cargo package`, `cargo vendor`), and build.rs includes
+# them with #[path]. This package is never published or packaged itself.
+[package]
+name = "ei-build-support-tests"
+version = "0.1.0"
+edition = "2021"
+description = "Tests for the edge-impulse-ffi-rs build script helpers"
+license = "BSD-3-Clause-Clear"
+publish = false

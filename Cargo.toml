@@ -10,6 +10,11 @@ categories = ["api-bindings", "science"]
 build = "build.rs"
 links = "edge-impulse-sdk"
 
+[workspace]
+# Test-only crate for the build script helpers in build_support/ (build.rs includes those
+# sources with #[path], so dependents of this crate never build it).
+members = ["build_support_tests"]
+
 [lib]
 name = "edge_impulse_ffi_rs"
 crate-type = ["staticlib", "cdylib", "rlib"]
